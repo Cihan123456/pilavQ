@@ -1,273 +1,43 @@
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PilavQ - Fiyat Yönetimi</title>
-
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      padding: 20px;
-      font-family: Arial, Helvetica, sans-serif;
-      background: #071c34;
-      color: white;
-    }
-
-    .panel {
-      width: 100%;
-      max-width: 500px;
-      margin: 40px auto;
-      background: white;
-      color: #222;
-      padding: 25px;
-      border-radius: 18px;
-    }
-
-    h1 {
-      margin-top: 0;
-      color: #071c34;
-      text-align: center;
-    }
-
-    input {
-      width: 100%;
-      padding: 14px;
-      margin: 8px 0;
-      font-size: 18px;
-      border: 1px solid #ccc;
-      border-radius: 10px;
-    }
-
-    button {
-      width: 100%;
-      padding: 14px;
-      margin-top: 10px;
-      border: 0;
-      border-radius: 10px;
-      background: #071c34;
-      color: white;
-      font-size: 17px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    .logout {
-      background: #777;
-    }
-
-    #adminPanel {
-      display: none;
-    }
-
-    #message {
-      text-align: center;
-      margin-top: 15px;
-      font-weight: bold;
-    }
-  </style>
-</head>
-
-<body>
-
-  <div class="panel" id="loginPanel">
-    <h1>PilavQ</h1>
-    <h2>Fiyat Yönetimi</h2>
-
-    <input
-      id="email"
-      type="text"
-      value="pilavq@pilavq.local"
-      placeholder="Kullanıcı"
-    >
-
-    <input
-      id="password"
-      type="password"
-      placeholder="Şifre"
-    >
-
-    <button id="loginButton">Giriş Yap</button>
-
-    <div id="loginMessage"></div>
-  </div>
-
-
-  <div class="panel" id="adminPanel">
-    <h1>PilavQ</h1>
-    <h2>Ürün Fiyatları</h2>
-
-    <label for="tavukPrice">Tavuk Pilav</label>
-
-    <input
-      id="tavukPrice"
-      type="number"
-      inputmode="numeric"
-      placeholder="Fiyat"
-    >
-
-    <button id="saveButton">
-      Fiyatı Kaydet
-    </button>
-
-    <button id="logoutButton" class="logout">
-      Çıkış Yap
-    </button>
-
-    <div id="message"></div>
-  </div>
-
-
-  <script type="module">
-
-    import { initializeApp }
-    from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
-
-    import {
-      getAuth,
-      signInWithEmailAndPassword,
-      signOut,
-      onAuthStateChanged
-    }
-    from "https://www.gstatic.com/firebasejs/12.9.0/firebase-auth.js";
-
-    import {
-      getFirestore,
-      doc,
-      getDoc,
-      updateDoc
-    }
-    from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
-
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCFdapoLEephXIdBzv7L34pReYUCrzPNec",
-      authDomain: "pilavq-fiyat-yonetimi-2.firebaseapp.com",
-      projectId: "pilavq-fiyat-yonetimi-2",
-      storageBucket: "pilavq-fiyat-yonetimi-2.firebasestorage.app",
-      messagingSenderId: "482390148044",
-      appId: "1:482390148044:web:3537d37f8d5860d2265369"
-    };
-
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-
-
-    const loginPanel = document.getElementById("loginPanel");
-    const adminPanel = document.getElementById("adminPanel");
-
-    const email = document.getElementById("email");
-    const password = document.getElementById("password");
-
-    const loginButton = document.getElementById("loginButton");
-    const logoutButton = document.getElementById("logoutButton");
-
-    const tavukPrice = document.getElementById("tavukPrice");
-    const saveButton = document.getElementById("saveButton");
-
-    const loginMessage = document.getElementById("loginMessage");
-    const message = document.getElementById("message");
-
-
-    loginButton.addEventListener("click", async () => {
-
-      loginMessage.textContent = "Giriş yapılıyor...";
-
-      try {
-
-        await signInWithEmailAndPassword(
-          auth,
-          email.value.trim(),
-          password.value
-        );
-
-        password.value = "";
-        loginMessage.textContent = "";
-
-      } catch (error) {
-
-        loginMessage.textContent =
-          "Kullanıcı veya şifre hatalı.";
-
-      }
-
-    });
-
-
-    logoutButton.addEventListener("click", async () => {
-      await signOut(auth);
-    });
-
-
-    async function loadPrice() {
-
-      const ref = doc(db, "products", "tavuk-pilav");
-      const snapshot = await getDoc(ref);
-
-      if (snapshot.exists()) {
-        tavukPrice.value = snapshot.data().price;
-      }
-
-    }
-
-
-    saveButton.addEventListener("click", async () => {
-
-      const newPrice = Number(tavukPrice.value);
-
-      if (!newPrice || newPrice <= 0) {
-        message.textContent = "Geçerli bir fiyat girin.";
-        return;
-      }
-
-      message.textContent = "Kaydediliyor...";
-
-      try {
-
-        const ref = doc(db, "products", "tavuk-pilav");
-
-        await updateDoc(ref, {
-          price: newPrice
-        });
-
-        message.textContent =
-          "✓ Fiyat başarıyla güncellendi.";
-
-      } catch (error) {
-
-        message.textContent =
-          "Fiyat kaydedilemedi.";
-
-      }
-
-    });
-
-
-    onAuthStateChanged(auth, async (user) => {
-
-      if (user) {
-
-        loginPanel.style.display = "none";
-        adminPanel.style.display = "block";
-
-        await loadPrice();
-
-      } else {
-
-        adminPanel.style.display = "none";
-        loginPanel.style.display = "block";
-
-      }
-
-    });
-
-  </script>
-
-</body>
-</html>
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PilavQ | Fiyat Kontrol Paneli</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10100f;color:#f8e8bd;font:16px Arial,sans-serif}main{max-width:740px;margin:auto;padding:16px}h1{margin:4px 0;color:#f6ca66}h2{font-size:18px;margin:0 0 12px}small{color:#d3c5a7}.card,section{background:#1d1b17;border:1px solid #5c4a29;border-radius:14px;padding:16px;margin:12px 0}label{display:block}input,button,select{font:inherit;border-radius:8px;padding:12px;min-height:44px}input,select{background:#fff;color:#201b13;border:1px solid #b9aa90;min-width:0}button{border:0;background:#f4c96d;color:#21190c;font-weight:bold;cursor:pointer}button.secondary{background:#33302b;color:#fff;border:1px solid #776b55}button:disabled{opacity:.5;cursor:not-allowed}#login input,#login button,#search,#category{width:100%;margin:6px 0}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.toolbar>*{flex:1}.item{display:grid;grid-template-columns:minmax(0,1fr) 106px;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #413b2e}.item:last-child{border-bottom:0}.item input{width:100%;text-align:right}.item.changed input{outline:2px solid #e8ba59}.sticky{position:sticky;bottom:0;background:#10100f;padding:12px 0;display:flex;gap:8px;z-index:3}.sticky button:first-child{flex:1}#status,#publicStatus,#loginMessage{white-space:pre-line;line-height:1.5;font-size:14px}.warning{color:#ffd584}.ok{color:#b7e8ac}[hidden]{display:none!important}a{color:#f6ca66}#bulk{width:100px}#savedCount{font-size:14px}
+</style></head><body><main>
+<header><h1>PilavQ</h1><small>Fiyat kontrol paneli</small></header>
+<form id="login" class="card"><h2>Yönetici girişi</h2><label for="email">Kullanıcı</label><input id="email" type="email" value="pilavq@pilavq.local" autocomplete="username" required><label for="password">Şifre</label><input id="password" type="password" autocomplete="current-password" required><button id="loginButton">Giriş yap</button><div id="loginMessage" role="status">Bağlantı kuruluyor…</div></form>
+<div id="panel" hidden>
+<div class="card"><div class="toolbar"><div><strong id="total">37 fiyat</strong><br><small id="savedCount"></small></div><button id="logout" class="secondary">Çıkış yap</button></div><p id="status" role="status"></p><p id="publicStatus" role="status"></p><a href="./" target="_blank" rel="noopener">Müşteri menüsünü aç</a></div>
+<div class="card"><input id="search" placeholder="Ürün ara" type="search"><select id="category" aria-label="Kategori"></select><div class="toolbar"><input id="bulk" type="number" step="0.01" placeholder="% değişim" aria-label="Yüzde değişim"><button id="apply" class="secondary">Filtrelenenlere uygula</button></div><small>Yüzde değişimi önce taslak olarak uygulanır. Kaydetmeden fiyatlar değişmez.</small></div>
+<div id="list"></div>
+<div class="sticky"><button id="save" disabled>Değişiklikleri kaydet</button><button id="reset" class="secondary" disabled>Vazgeç</button></div>
+</div></main>
+<script type="module">
+import {products,firebaseConfig,validPrice,formatPrice} from "./price-catalog.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/12.9.0/firebase-auth.js";
+import {getFirestore,collection,doc,getDocsFromServer,runTransaction,writeBatch} from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
+const $=id=>document.getElementById(id);
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const publicDb=getFirestore(initializeApp(firebaseConfig,"public-price-check"));
+let baseline=new Map(),draft=new Map(),inputs=new Map(),ready=false,busy=false,session=0,publicReadable=false;
+const ref=p=>doc(db,"products",p.id);
+const categories=[...new Set(products.map(p=>p.category))];
+$("category").append(new Option("Tüm kategoriler",""),...categories.map(c=>new Option(c,c)));
+function status(msg,ok=false){$("status").textContent=msg;$("status").className=ok?"ok":"warning"}
+function current(){return products.filter(p=>(!$("category").value||p.category===$("category").value)&&p.name.toLocaleLowerCase("tr").includes($("search").value.trim().toLocaleLowerCase("tr")))}
+function dirty(){return products.filter(p=>draft.get(p.id)!==String(baseline.get(p.id)))}
+function buttons(){const changed=dirty();$("save").disabled=!ready||busy||!changed.length||changed.some(p=>!validPrice(Number(draft.get(p.id)))||draft.get(p.id).trim()==="");$("reset").disabled=busy||!changed.length;$("apply").disabled=!ready||busy;$("logout").disabled=busy;$("save").textContent=changed.length?"Değişiklikleri kaydet ("+changed.length+")":"Değişiklikleri kaydet";$("savedCount").textContent=changed.length+" bekleyen değişiklik";for(const [id,inp] of inputs){inp.disabled=!ready||busy;inp.closest(".item").classList.toggle("changed",draft.get(id)!==String(baseline.get(id)))}}
+function render(){inputs.clear();$("list").replaceChildren();for(const c of categories){const rows=current().filter(p=>p.category===c);if(!rows.length)continue;const section=document.createElement("section"),h=document.createElement("h2");h.textContent=c;section.append(h);for(const p of rows){const row=document.createElement("label");row.className="item";const name=document.createElement("span");name.textContent=p.name+" (TL)";const inp=document.createElement("input");inp.type="number";inp.inputMode="decimal";inp.min="0.01";inp.max="99999";inp.step="0.01";inp.value=draft.get(p.id)??String(p.price);inp.setAttribute("aria-label",p.name+" fiyatı");inp.addEventListener("input",()=>{draft.set(p.id,inp.value);buttons()});row.append(name,inp);section.append(row);inputs.set(p.id,inp)}$("list").append(section)}buttons()}
+async function checkPublic(expected){try{const snap=await getDocsFromServer(collection(publicDb,"products"));publicReadable=true;const values=new Map(snap.docs.map(d=>[d.id,d.data().price]));const mismatches=expected.filter(p=>values.get(p.id)!==baseline.get(p.id));$("publicStatus").textContent=mismatches.length?"Müşteri bağlantısı açık; "+mismatches.length+" fiyat henüz veritabanında doğrulanmadı.":"Müşteri bağlantısı açık; "+expected.length+" fiyat sunucudan doğrulandı.";$("publicStatus").className=mismatches.length?"warning":"ok"}catch(e){publicReadable=false;$("publicStatus").textContent="Müşteri menüsünün anonim okuma erişimi doğrulanamadı. Firebase izinleri kontrol edilmeli; değişikliklerin müşteriye yansıdığı garanti edilemez.";$("publicStatus").className="warning"}}
+async function load(token){ready=false;busy=true;baseline=new Map(products.map(p=>[p.id,p.price]));draft=new Map(products.map(p=>[p.id,String(p.price)]));render();status("Fiyatlar sunucudan okunuyor…");try{const snap=await getDocsFromServer(collection(db,"products"));if(token!==session)return;const known=new Map(snap.docs.map(d=>[d.id,d.data()]));const missing=products.filter(p=>!known.has(p.id));for(const p of products){const value=known.get(p.id)?.price;if(known.has(p.id)&&!validPrice(value))throw new Error("Geçersiz kayıt: "+p.name);if(validPrice(value))baseline.set(p.id,value)}
+if(missing.length){try{await runTransaction(db,async tx=>{const docs=await Promise.all(missing.map(p=>tx.get(ref(p))));docs.forEach((d,i)=>{const p=missing[i];if(!d.exists())tx.set(ref(p),{name:p.name,category:p.category,price:p.price});else if(validPrice(d.data().price))baseline.set(p.id,d.data().price)})});if(token!==session)return;status("37 ürün/porsiyon fiyatı hazır. Eksik kayıtlar tamamlandı.",true)}catch(e){status("Mevcut fiyatlar okundu; eksik ürünler henüz sunucuya eklenemedi. Değiştirilen fiyatlar kaydetme sırasında oluşturulacak.")}}else status("37 ürün/porsiyon fiyatı hazır.",true);
+draft=new Map([...baseline].map(([id,v])=>[id,String(v)]));ready=true;await checkPublic(products);
+}catch(e){if(token===session)status("Fiyatlar sunucudan okunamadı. Yanlış fiyat yazılmasını önlemek için kaydetme kapatıldı. ("+(e.code||e.message||"bağlantı hatası")+")")}finally{if(token===session){busy=false;render()}}}
+$("login").addEventListener("submit",async e=>{e.preventDefault();$("loginButton").disabled=true;$("loginMessage").textContent="Giriş yapılıyor…";try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);$("password").value="";$("loginMessage").textContent=""}catch(e){$("loginMessage").textContent="Giriş başarısız. Kullanıcı, şifre veya bağlantıyı kontrol edin."}finally{$("loginButton").disabled=false}});
+$("logout").addEventListener("click",()=>{if(!dirty().length||confirm("Kaydedilmemiş değişiklikler silinsin mi?"))signOut(auth)});
+onAuthStateChanged(auth,user=>{const token=++session;$("login").hidden=!!user;$("panel").hidden=!user;if(user)load(token);else{ready=false;busy=false;baseline.clear();draft.clear();$("loginMessage").textContent=""}});
+$("search").addEventListener("input",render);$("category").addEventListener("change",render);
+$("apply").addEventListener("click",()=>{const s=$("bulk").value.trim(),pct=Number(s),rows=current();if(!s||!Number.isFinite(pct)||pct<=-100||!rows.length){status("Geçerli bir yüzde ve ürün seçin.");return}const next=rows.map(p=>[p.id,Math.round(Number(draft.get(p.id))*(1+pct/100)*100)/100]);if(next.some(([,v])=>!validPrice(v))){status("Hesaplanan fiyatlardan biri geçersiz.");return}for(const [id,v] of next)draft.set(id,String(v));status(rows.length+" fiyat taslakta değiştirildi. Henüz kaydedilmedi.");render()});
+$("reset").addEventListener("click",()=>{draft=new Map([...baseline].map(([id,v])=>[id,String(v)]));status("Taslak değişiklikler iptal edildi.",true);render()});
+$("save").addEventListener("click",async()=>{const changed=dirty();if(!ready||busy||!changed.length||changed.some(p=>!validPrice(Number(draft.get(p.id)))))return;if(!confirm(changed.length+" fiyat kaydedilsin mi?"))return;busy=true;buttons();status("Fiyatlar kaydediliyor…");try{const batch=writeBatch(db);for(const p of changed)batch.set(ref(p),{name:p.name,category:p.category,price:Number(draft.get(p.id))},{merge:true});await batch.commit();for(const p of changed)baseline.set(p.id,Number(draft.get(p.id)));status("Veritabanına "+changed.length+" fiyat kaydedildi.",true);await checkPublic(changed)}catch(e){status("Kaydetme başarısız. Taslak korundu. ("+(e.code||"bağlantı hatası")+")")}finally{busy=false;render()}});
+</script></body></html>
