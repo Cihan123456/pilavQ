@@ -119,6 +119,7 @@ body {
 }
 
   
+  .live-prices{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:hidden}
   </style>
 </head>
 
@@ -203,5 +204,41 @@ body {
 
   </main>
 
+<script type="module">
+import {products,firebaseConfig,validPrice,formatPrice} from "./price-catalog.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+import {getFirestore,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
+const ns="http://www.w3.org/2000/svg";
+const node=(name,attrs)=>{const n=document.createElementNS(ns,name);for(const [key,value] of Object.entries(attrs))n.setAttribute(key,String(value));return n};
+const layers=new Map();
+for(const p of products){
+ if(layers.has(p.page))continue;
+ const img=[...document.querySelectorAll(".page img")].find(i=>i.getAttribute("src")===p.page);if(!img)continue;
+ const svg=node("svg",{viewBox:"0 0 "+p.w+" "+p.h,preserveAspectRatio:"none","aria-hidden":"true",class:"live-prices"});
+ img.parentElement.append(svg);layers.set(p.page,svg);
+}
+function paint(values){
+ for(const svg of layers.values())svg.replaceChildren();
+ for(const p of products){
+  const value=values.get(p.id),svg=layers.get(p.page);
+  if(!svg||!validPrice(value)||value===p.price)continue;
+  const g=node("g",{}),gold=p.style==="gold";
+  if(gold){
+   const defs=node("defs",{}),gradient=node("linearGradient",{id:"price-"+p.id,x1:"0%",x2:"100%",y1:"0%",y2:"0%"});
+   gradient.append(node("stop",{offset:"0%","stop-color":"#edb94e"}),node("stop",{offset:"50%","stop-color":"#ffe58d"}),node("stop",{offset:"100%","stop-color":"#edb94e"}));defs.append(gradient);g.append(defs);
+  }
+  g.append(node("rect",{x:p.x-p.width/2,y:p.y-p.height/2,width:p.width,height:p.height,fill:gold?"url(#price-"+p.id+")":"#0b0a08"}));
+  const label=node("text",{x:p.x,y:p.y,"dominant-baseline":"central","text-anchor":"middle","font-family":"Arial, Helvetica, sans-serif","font-weight":"700","font-size":p.font,fill:gold?"#110e09":"#ffe4a0"});
+  const str=formatPrice(value), estimated=(str.length*.57+1.55)*p.font;
+  if(estimated>p.width-5)label.setAttribute("font-size",p.font*(p.width-5)/estimated);
+  label.append(document.createTextNode(str+" "));
+  const unit=node("tspan",{"font-size":"72%"});unit.textContent="TL";label.append(unit);g.append(label);svg.append(g);
+ }
+}
+try{
+ const db=getFirestore(initializeApp(firebaseConfig));
+ onSnapshot(collection(db,"products"),snap=>{if(snap.metadata.fromCache)return;paint(new Map(snap.docs.map(d=>[d.id,d.data().price])))},err=>console.warn("PilavQ canlı fiyat erişimi:",err.code));
+}catch(err){console.warn("PilavQ sabit menü fiyatları gösteriliyor.",err)}
+</script>
 </body>
 </html>
